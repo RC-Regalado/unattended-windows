@@ -1,0 +1,48 @@
+libvirt_uri: qemu:///system
+
+nat_network:
+  name: lab-nat
+  bridge: virbr100
+  domain: lab.local
+  address: 192.168.1.1
+  netmask: 255.255.255.0
+  dhcp_start: 192.168.1.100
+  dhcp_end: 192.168.1.200
+
+vm_defaults:
+  memory_mb: 8192
+  vcpus: 4
+  disk_size_gb: 80
+  storage_pool_dir: /var/lib/libvirt/images
+  os_variant: win11
+  network_name: "{{ nat_network.name }}"
+  machine: q35
+  firmware: /usr/share/OVMF/OVMF_CODE.fd
+
+windows_admin_password: 'ChangeMe!123'
+windows_virtio_iso: /home/rc-regalado/HDD/iso/virtio-win-0.1.285.iso
+windows_install_iso: /home/rc-regalado/HDD/iso/Win10_22H2_Spanish_x64v1.iso
+unattend_iso_dir: /home/rc-regalado/HDD/iso/boot/unattend
+
+vms:
+  - name: winvm1
+    ip: 192.168.1.142
+    memory_mb: 12288
+    vcpus: 6
+    disk_size_gb: 120
+    install_guacamole: true
+  - name: winvm2
+    ip: 192.168.1.12
+    memory_mb: 8192
+    vcpus: 4
+    disk_size_gb: 100
+    install_guacamole: false
+
+guacamole:
+  mysql_root_password: 'GuacRoot!123'
+  mysql_database: guacamole_db
+  mysql_user: guacamole_user
+  mysql_password: 'GuacUser!123'
+  admin_user: guacadmin
+  admin_password: 'GuacAdmin!123'
+  listen_port: 8080

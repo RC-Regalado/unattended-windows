@@ -1,0 +1,4 @@
+---
+vm_disk_bus: sata
+vm_network_model: virtio
+vm_graphics_type: spice

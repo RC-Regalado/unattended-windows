@@ -1,0 +1,44 @@
+---
+- name: Derive deterministic MAC address when not provided
+  ansible.builtin.set_fact:
+    vm_effective: >-
+      {{
+        vm
+        | combine({
+            'mac': vm.mac | default('52:54:00:' ~ '%02x' | format(10 + vm_index) ~ ':' ~ '%02x' | format(20 + vm_index) ~ ':' ~ '%02x' | format(30 + vm_index)),
+            'unattend_iso': vm.unattend_iso | default(unattend_iso_dir ~ '/' ~ vm.name ~ '-unattend.iso')
+          })
+      }}
+
+- name: Ensure VM storage directory exists
+  ansible.builtin.file:
+    path: "{{ vm_defaults.storage_pool_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Create qcow2 disk for {{ vm.name }}
+  ansible.builtin.command:
+    cmd: >-
+      qemu-img create -f qcow2 {{ vm_defaults.storage_pool_dir }}/{{ vm.name }}.qcow2
+      {{ vm.disk_size_gb | default(vm_defaults.disk_size_gb) }}G
+    creates: "{{ vm_defaults.storage_pool_dir }}/{{ vm.name }}.qcow2"
+
+- name: Render libvirt domain definition for {{ vm.name }}
+  ansible.builtin.template:
+    src: domain.xml.j2
+    dest: /tmp/libvirt-ansible/{{ vm.name }}.xml
+    mode: '0644'
+  vars:
+    vm: "{{ vm_effective }}"
+
+- name: Define or update VM {{ vm.name }}
+  community.libvirt.virt:
+    command: define
+    xml: "{{ lookup('ansible.builtin.file', '/tmp/libvirt-ansible/' ~ vm.name ~ '.xml') }}"
+    uri: "{{ libvirt_uri }}"
+
+- name: Ensure VM {{ vm.name }} is running
+  community.libvirt.virt:
+    name: "{{ vm.name }}"
+    state: running
+    uri: "{{ libvirt_uri }}"

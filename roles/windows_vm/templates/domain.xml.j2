@@ -1,0 +1,64 @@
+<domain type='kvm'>
+  <name>{{ vm.name }}</name>
+  <memory unit='MiB'>{{ vm.memory_mb | default(vm_defaults.memory_mb) }}</memory>
+  <currentMemory unit='MiB'>{{ vm.memory_mb | default(vm_defaults.memory_mb) }}</currentMemory>
+  <vcpu placement='static'>{{ vm.vcpus | default(vm_defaults.vcpus) }}</vcpu>
+  <os>
+    <type arch='x86_64' machine='{{ vm_defaults.machine }}'>hvm</type>
+  </os>
+  <features>
+    <acpi/>
+    <apic/>
+    <hyperv mode='custom'>
+      <relaxed state='on'/>
+      <vapic state='on'/>
+      <spinlocks state='on' retries='8191'/>
+    </hyperv>
+    <vmport state='off'/>
+  </features>
+  <cpu mode='host-passthrough'/>
+  <clock offset='localtime'/>
+  <devices>
+    <emulator>/usr/bin/qemu-system-x86_64</emulator>
+    <disk type='file' device='disk'>
+      <driver name='qemu' type='qcow2' cache='none'/>
+      <source file='{{ vm_defaults.storage_pool_dir }}/{{ vm.name }}.qcow2'/>
+      <target dev='sda' bus='{{ vm_disk_bus }}'/>
+      <boot order='2'/>
+    </disk>
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file='{{ windows_install_iso }}'/>
+      <target dev='sdb' bus='sata'/>
+      <readonly/>
+      <boot order='1'/>
+    </disk>
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file='{{ windows_virtio_iso }}'/>
+      <target dev='sdc' bus='sata'/>
+      <readonly/>
+    </disk>
+    {% if vm.unattend_iso is defined %}
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file='{{ vm.unattend_iso }}'/>
+      <target dev='sdd' bus='sata'/>
+      <readonly/>
+    </disk>
+    {% endif %}
+    <interface type='network'>
+      <source network='{{ vm_defaults.network_name }}'/>
+      <model type='{{ vm_network_model }}'/>
+    </interface>
+    <graphics type='{{ vm_graphics_type }}' autoport='yes' listen='0.0.0.0'/>
+    <video>
+      <model type='qxl' vram='65536' heads='1' primary='yes'/>
+    </video>
+    <channel type='spicevmc'>
+      <target type='virtio' name='com.redhat.spice.0'/>
+    </channel>
+    <input type='tablet' bus='usb'/>
+    <memballoon model='virtio'/>
+  </devices>
+</domain>

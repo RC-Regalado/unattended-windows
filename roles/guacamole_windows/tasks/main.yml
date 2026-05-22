@@ -1,0 +1,27 @@
+---
+- name: Pull required container images
+  shell: |
+    docker pull guacamole/guacd:latest
+    docker pull guacamole/guacamole:latest
+    docker pull mysql:8.0
+
+- name: Generate Guacamole MySQL init script
+  shell: |
+    docker run --rm guacamole/guacamole /opt/guacamole/bin/initdb.sh --mysql > "{{ guac_workdir }}/initdb.sql"
+
+- name: Deploy docker-compose for Guacamole
+  template:
+    src: docker-compose.yml.j2
+    dest: "{{ guac_workdir }}/docker-compose.yml"
+
+- name: Start Guacamole stack
+  shell: |
+    docker compose up -d
+  args:
+    chdir: "{{ guac_workdir }}"
+
+- name: Wait for Guacamole HTTP endpoint
+  wait_for:
+    port: "{{ guacamole.listen_port }}"
+    host: 127.0.0.1
+    timeout: 300

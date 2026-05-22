@@ -1,0 +1,29 @@
+---
+- name: Ensure unattended working directories exist
+  ansible.builtin.file:
+    path: "{{ unattend_iso_dir }}/{{ vm.name }}"
+    state: directory
+    mode: '0755'
+
+- name: Render Autounattend.xml for {{ vm.name }}
+  ansible.builtin.template:
+    src: Autounattend.xml.j2
+    dest: "{{ unattend_iso_dir }}/{{ vm.name }}/Autounattend.xml"
+    mode: '0644'
+
+- name: Build unattend ISO for {{ vm.name }}
+  ansible.builtin.shell: |
+    set -euo pipefail
+    if command -v xorriso >/dev/null 2>&1; then
+      xorriso -as mkisofs -V AUTOUNATTEND -o "{{ unattend_iso_dir }}/{{ vm.name }}-unattend.iso" "{{ unattend_iso_dir }}/{{ vm.name }}"
+    elif command -v genisoimage >/dev/null 2>&1; then
+      genisoimage -V AUTOUNATTEND -o "{{ unattend_iso_dir }}/{{ vm.name }}-unattend.iso" "{{ unattend_iso_dir }}/{{ vm.name }}"
+    elif command -v mkisofs >/dev/null 2>&1; then
+      mkisofs -V AUTOUNATTEND -o "{{ unattend_iso_dir }}/{{ vm.name }}-unattend.iso" "{{ unattend_iso_dir }}/{{ vm.name }}"
+    else
+      echo "No ISO creation tool found (xorriso/genisoimage/mkisofs)." >&2
+      exit 1
+    fi
+  args:
+    executable: /bin/bash
+    creates: "{{ unattend_iso_dir }}/{{ vm.name }}-unattend.iso"

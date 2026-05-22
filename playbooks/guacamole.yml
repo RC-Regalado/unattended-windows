@@ -1,0 +1,8 @@
+---
+- name: Install Apache Guacamole
+  hosts: hypervisor
+  gather_facts: false
+  tasks:
+    - name: Configure Guacamole stack
+      ansible.builtin.include_role:
+        name: guacamole_windows

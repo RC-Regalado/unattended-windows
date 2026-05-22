@@ -1,0 +1,40 @@
+---
+- name: Provision libvirt NAT network and Windows VMs
+  hosts: hypervisor
+  gather_facts: true
+  become: true
+  tasks:
+    - name: Create NAT network with internet egress
+      ansible.builtin.include_role:
+        name: libvirt_nat
+
+    - name: Generate unattended installation ISO for each VM
+      ansible.builtin.include_role:
+        name: windows_unattend
+      loop: "{{ vms }}"
+      loop_control:
+        loop_var: vm
+        index_var: vm_index
+
+    - name: Create and start Windows VMs
+      ansible.builtin.include_role:
+        name: windows_vm
+      loop: "{{ vms }}"
+      loop_control:
+        loop_var: vm
+        index_var: vm_index
+
+    - name: Wait for WinRM on first VM
+      ansible.builtin.wait_for:
+        host: "{{ (vms | selectattr('name', 'equalto', 'winvm1') | first).ip }}"
+        port: 5985
+        delay: 60
+        timeout: 3600
+
+- name: Install Apache Guacamole on first Windows VM
+  hosts: hypervisor
+  gather_facts: false
+  tasks:
+    - name: Configure Guacamole stack
+      ansible.builtin.include_role:
+        name: guacamole_windows

@@ -1,0 +1,48 @@
+version: "3.9"
+
+services:
+  guacd:
+    image: guacamole/guacd:latest
+    container_name: guacd
+    restart: unless-stopped
+    ports:
+      - "4822:4822"
+
+  mysql:
+    image: mysql:8.0
+    container_name: guac-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: "{{ guacamole.mysql_root_password }}"
+      MYSQL_DATABASE: "{{ guacamole.mysql_database }}"
+      MYSQL_USER: "{{ guacamole.mysql_user }}"
+      MYSQL_PASSWORD: "{{ guacamole.mysql_password }}"
+    command:
+      - --default-authentication-plugin=mysql_native_password
+    volumes:
+      - guac_db:/var/lib/mysql
+      - ./initdb.sql:/docker-entrypoint-initdb.d/initdb.sql:ro
+    ports:
+      - "3306:3306"
+
+  guacamole:
+    image: guacamole/guacamole:latest
+    container_name: guacamole
+    restart: unless-stopped
+    depends_on:
+      - guacd
+      - mysql
+    environment:
+      GUACD_HOSTNAME: 127.0.0.1
+      GUACD_PORT: 4822
+      MYSQL_HOSTNAME: 127.0.0.1
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: "{{ guacamole.mysql_database }}"
+      MYSQL_USER: "{{ guacamole.mysql_user }}"
+      MYSQL_PASSWORD: "{{ guacamole.mysql_password }}"
+      GUACAMOLE_HOME: /etc/guacamole
+    ports:
+      - "{{ guacamole.listen_port }}:8080"
+
+volumes:
+  guac_db: {}

@@ -1,0 +1,22 @@
+<network>
+  <name>{{ nat_network.name }}</name>
+  <forward mode='nat'>
+    <nat>
+      <port start='1024' end='65535'/>
+    </nat>
+  </forward>
+  <bridge name='{{ nat_network.bridge }}' stp='on' delay='0'/>
+  <domain name='{{ nat_network.domain }}'/>
+  <ip address='{{ nat_network.address }}' netmask='{{ nat_network.netmask }}'>
+    <dhcp>
+      <range start='{{ nat_network.dhcp_start }}' end='{{ nat_network.dhcp_end }}'/>
+      {% for vm in vms %}
+      {% if vm.mac is defined %}
+      <host mac='{{ vm.mac }}' name='{{ vm.name }}' ip='{{ vm.ip }}'/>
+      {% else %}
+      <host name='{{ vm.name }}' ip='{{ vm.ip }}'/>
+      {% endif %}
+      {% endfor %}
+    </dhcp>
+  </ip>
+</network>

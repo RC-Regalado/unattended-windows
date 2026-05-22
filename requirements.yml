@@ -1,0 +1,5 @@
+collections:
+  - name: community.libvirt
+  - name: ansible.windows
+  - name: chocolatey.chocolatey
+  - name: community.docker
